@@ -1,0 +1,42 @@
+---
+# yamllint config for ansible-role-fortios-local-users.
+#
+# Tuned to match Ansible / ansible-lint expectations so the two tools agree.
+
+extends: default
+
+rules:
+  # Allow a single space inside braces so `{{ var }}` is valid.
+  braces:
+    max-spaces-inside: 1
+    level: error
+
+  hyphens:
+    level: error
+
+  # Long Jinja2 expressions are common in Ansible; don't fight them.
+  line-length: disable
+
+  comments:
+    min-spaces-from-content: 1
+
+  # Comments often align with the line below; don't enforce stair-step indent.
+  comments-indentation: false
+
+  # FortiOS / Ansible config never wants octal literals.
+  octal-values:
+    forbid-implicit-octal: true
+    forbid-explicit-octal: true
+
+  # Match ansible-lint: only `true` / `false` (lowercase) are accepted.
+  # Without this, `yes` / `no` / `on` / `off` would slip past yamllint
+  # and only get flagged later by ansible-lint.
+  truthy:
+    allowed-values: ["true", "false"]
+    check-keys: true
+
+  # Keep files visually compact.
+  empty-lines:
+    max: 2
+    max-start: 0
+    max-end: 1

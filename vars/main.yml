@@ -1,0 +1,20 @@
+---
+# vars/main.yml
+# This file should be encrypted with ansible-vault.
+#
+# To create the encrypted file:
+#   ansible-vault encrypt vars/main.yml
+#
+# To edit it later:
+#   ansible-vault edit vars/main.yml
+#
+# To run a playbook that uses it:
+#   ansible-playbook playbook.yml --ask-vault-pass
+#   # or with a vault password file:
+#   ansible-playbook playbook.yml --vault-password-file ~/.vault_pass
+#
+# Replace the placeholder values below with real passwords before encrypting.
+
+vault_alice_passwd: "CHANGEME_alice"
+vault_bob_passwd: "CHANGEME_bob"
+vault_svc_monitor_passwd: "CHANGEME_svc_monitor"

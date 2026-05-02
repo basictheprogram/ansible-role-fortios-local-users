@@ -1,0 +1,49 @@
+---
+# tasks/main.yml
+# Ansible role: fortios_local_users
+# Creates local users on a FortiGate and adds them to a user group.
+
+# Static import so preflight tags propagate and the role parses with
+# the assertions in scope. The `always` tag ensures the checks run
+# even when the caller scopes execution with --tags.
+- name: Run preflight checks
+  ansible.builtin.import_tasks: preflight.yml
+  tags:
+    - preflight
+    - always
+
+- name: Create or update local users
+  fortinet.fortios.fortios_user_local:
+    vdom: "{{ fortios_vdom | default('root') }}"
+    state: present
+    user_local:
+      name: "{{ item.name }}"
+      passwd: "{{ item.passwd }}"
+      status: "{{ item.status | default('enable') }}"
+      type: password
+      email_to: "{{ item.email_to | default(omit) }}"
+      two_factor: "{{ item.two_factor | default('disable') }}"
+      authtimeout: "{{ item.authtimeout | default(0) }}"
+      passwd_policy: "{{ item.passwd_policy | default('') }}"
+  loop: "{{ local_users }}"
+  loop_control:
+    label: "{{ item.name }}"
+  no_log: "{{ fortios_no_log | default(true) }}"
+
+# Build the member list [{name: user1}, {name: user2}, ...] without
+# requiring extra collections — pure Jinja2 accumulator pattern.
+- name: Build group member list from local_users
+  ansible.builtin.set_fact:
+    _fortios_group_members: "{{ _fortios_group_members | default([]) + [{'name': item.name}] }}"
+  loop: "{{ local_users }}"
+  loop_control:
+    label: "{{ item.name }}"
+
+- name: Create or update user group with all local users as members
+  fortinet.fortios.fortios_user_group:
+    vdom: "{{ fortios_vdom | default('root') }}"
+    state: present
+    user_group:
+      name: "{{ local_users_group_name }}"
+      group_type: firewall
+      member: "{{ _fortios_group_members }}"

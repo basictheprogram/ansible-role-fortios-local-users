@@ -1,0 +1,36 @@
+---
+# ansible-lint configuration for ansible-role-fortios-local-users
+#
+# This role manages local users and a user group on a FortiGate appliance
+# via the fortinet.fortios collection. It contains no Python, no shell
+# scripts, no Docker assets — just YAML.
+
+exclude_paths:
+  - .cache/
+  - .github/
+  - .ansible/
+  - .pre-commit-config.yaml
+
+# Rules we deliberately skip:
+#   var-naming  — vault_* references and the private _fortios_group_members
+#                 accumulator both trigger this; the names are intentional.
+#   git-latest  — reserved for future git-based tasks in this role.
+skip_list:
+  - var-naming
+  - git-latest
+
+# Rules we explicitly opt into beyond the defaults.
+#   fqcn — require fully-qualified collection names (fortinet.fortios.*,
+#          ansible.builtin.*). Replaces the older fqcn-builtins rule.
+enable_list:
+  - fqcn
+
+use_default_rules: true
+
+# Mock the fortinet.fortios modules so ansible-lint can parse tasks/main.yml
+# even when the collection is not installed locally (e.g. a fresh CI runner
+# before `ansible-galaxy collection install -r requirements.yml` runs).
+# Uncomment if ansible-lint starts complaining about unresolved module names.
+# mock_modules:
+#   - fortinet.fortios.fortios_user_local
+#   - fortinet.fortios.fortios_user_group

@@ -1,0 +1,80 @@
+---
+# Pre-commit configuration for ansible-role-fortios-local-users.
+#
+# This role is pure YAML (Ansible) plus Markdown — no Python, no Dockerfiles,
+# no shell scripts. The hook set is scoped accordingly.
+#
+# Run locally with:
+#   pre-commit install      # one-time, installs the git hook
+#   pre-commit run --all-files
+
+default_stages: [pre-commit]
+
+repos:
+  # ---------------------------------------------------------------------
+  # General hygiene
+  # ---------------------------------------------------------------------
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: check-yaml
+      - id: check-merge-conflict
+      - id: mixed-line-ending
+        args: ["--fix=lf"]
+      - id: check-added-large-files
+        args: ["--maxkb=600"]
+      - id: detect-private-key
+      - id: check-symlinks
+      - id: file-contents-sorter
+        files: \.gitignore$
+
+  # ---------------------------------------------------------------------
+  # YAML lint — pinned strict mode so warnings break the commit
+  # ---------------------------------------------------------------------
+  - repo: https://github.com/adrienverge/yamllint.git
+    rev: v1.37.1
+    hooks:
+      - id: yamllint
+        files: \.(yaml|yml)$
+        types: [file, yaml]
+        entry: yamllint --strict -f parsable
+
+  # ---------------------------------------------------------------------
+  # Secret scanning — catches private keys, API tokens, etc.
+  # NOTE: gitleaks does NOT detect plain-text Ansible Vault files. The
+  # local hook below covers that case.
+  # ---------------------------------------------------------------------
+  - repo: https://github.com/zricethezav/gitleaks
+    rev: v8.29.1
+    hooks:
+      - id: gitleaks
+
+  # ---------------------------------------------------------------------
+  # Local hooks. These rely on tools being installed in the active venv
+  # (e.g. the devcontainer's venv). Letting pre-commit manage its own
+  # ansible-lint install pulls in a second copy and gets noisy, so we
+  # invoke the system ansible-lint directly.
+  # ---------------------------------------------------------------------
+  - repo: local
+    hooks:
+      - id: ansible-lint
+        name: Ansible Lint
+        language: system
+        entry: ansible-lint
+        files: \.(yaml|yml)$
+        pass_filenames: false
+
+      # Refuse to commit a plain-text vars/main.yml. The file MUST be
+      # ansible-vault encrypted (its first line starts with $ANSIBLE_VAULT).
+      - id: forbid-unencrypted-vault
+        name: Forbid unencrypted vars/main.yml
+        description: Block commits where vars/main.yml is not vault-encrypted.
+        language: system
+        entry: bash -c 'if [ -f vars/main.yml ] && ! head -n1 vars/main.yml | grep -q "^\$ANSIBLE_VAULT"; then echo "ERROR: vars/main.yml is not ansible-vault encrypted." >&2; exit 1; fi'
+        files: ^vars/main\.yml$
+        pass_filenames: false
+
+ci:
+  autoupdate_schedule: weekly

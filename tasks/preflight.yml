@@ -1,0 +1,100 @@
+---
+# tasks/preflight.yml
+#
+# Runtime sanity checks for the fortios_local_users role. Imported from
+# tasks/main.yml and runs before any module call that touches the
+# FortiGate. Every check uses ansible.builtin.assert so failures halt
+# the role with a clear message instead of a noisy module error later.
+#
+# What we check:
+#   * Required scalars are defined, of the right type, and non-empty.
+#   * local_users is a non-empty list.
+#   * Each local_users entry has a non-empty name and a real passwd
+#     (not a CHANGEME placeholder).
+#   * No two local_users entries share the same name.
+#
+# What we deliberately do NOT check:
+#   * Whether passwd is a vault reference vs. a literal — by the time
+#     this task runs, Jinja has already expanded vault refs to plain
+#     strings, so the distinction is invisible. The pre-commit hook
+#     `forbid-unencrypted-vault` catches the static case instead.
+#   * Optional fields (status, two_factor, authtimeout, etc.) — the
+#     user asked for existence + has-values, not enum coverage.
+
+- name: Preflight | Assert fortios_vdom is a non-empty string
+  ansible.builtin.assert:
+    that:
+      - fortios_vdom is defined
+      - fortios_vdom is string
+      - fortios_vdom | length > 0
+    fail_msg: "fortios_vdom must be a non-empty string."
+    quiet: true
+
+- name: Preflight | Assert fortios_no_log is a boolean
+  ansible.builtin.assert:
+    that:
+      - fortios_no_log is defined
+      - fortios_no_log is boolean
+    fail_msg: >-
+      fortios_no_log must be true or false (boolean), got
+      '{{ fortios_no_log | default('<undefined>') }}'.
+    quiet: true
+
+- name: Preflight | Assert local_users_group_name is a non-empty string
+  ansible.builtin.assert:
+    that:
+      - local_users_group_name is defined
+      - local_users_group_name is string
+      - local_users_group_name | length > 0
+    fail_msg: "local_users_group_name must be a non-empty string."
+    quiet: true
+
+- name: Preflight | Assert local_users is a non-empty list
+  ansible.builtin.assert:
+    that:
+      - local_users is defined
+      - (local_users | type_debug) == "list"
+      - (local_users | length) > 0
+    fail_msg: "local_users must be defined and be a non-empty list."
+    quiet: true
+
+- name: Preflight | Assert each local_users entry has a non-empty name
+  ansible.builtin.assert:
+    that:
+      - item.name is defined
+      - item.name is string
+      - (item.name | length) > 0
+    fail_msg: >-
+      Each entry in local_users must have a non-empty 'name'.
+      Offending entry: {{ item }}
+    quiet: true
+  loop: "{{ local_users }}"
+  loop_control:
+    label: "{{ item.name | default('<unnamed>') }}"
+
+- name: Preflight | Assert each local_users entry has a real passwd
+  ansible.builtin.assert:
+    that:
+      - item.passwd is defined
+      - item.passwd is string
+      - (item.passwd | length) > 0
+      - not (item.passwd is match("^CHANGEME"))
+    fail_msg: >-
+      Each entry in local_users must have a non-empty 'passwd' that is
+      not a CHANGEME placeholder. Offending user:
+      {{ item.name | default('<unnamed>') }}
+    quiet: true
+  loop: "{{ local_users }}"
+  loop_control:
+    label: "{{ item.name | default('<unnamed>') }}"
+  no_log: "{{ fortios_no_log | default(true) }}"
+
+- name: Preflight | Assert no duplicate names in local_users
+  ansible.builtin.assert:
+    that:
+      - (local_users | map(attribute='name') | list | length) ==
+        (local_users | map(attribute='name') | list | unique | length)
+    fail_msg: >-
+      local_users contains duplicate 'name' values:
+      {{ local_users | map(attribute='name') | list }}
+    quiet: true

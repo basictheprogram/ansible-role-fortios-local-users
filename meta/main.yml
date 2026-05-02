@@ -1,0 +1,18 @@
+---
+dependencies: []
+
+galaxy_info:
+  namespace: realtime
+  role_name: fortios_local_users
+  author: "Bob Tanner"
+  company: "Real Time Enterprises, Inc."
+  description: "Bulk-create local users on a FortiGate and add them to a user group via fortinet.fortios."
+  license: "MIT"
+  min_ansible_version: "2.20"
+  galaxy_tags:
+    - fortinet
+    - fortios
+    - fortigate
+    - network
+    - security
+    - users

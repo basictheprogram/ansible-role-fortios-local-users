@@ -1,0 +1,52 @@
+---
+# defaults/main.yml
+# Default variables for the fortios_local_users role.
+# Override any of these in your playbook, inventory, or group_vars.
+
+# ---------------------------------------------------------------------------
+# FortiGate connection settings
+# ---------------------------------------------------------------------------
+
+# VDOM to target. Set to "root" for single-VDOM devices.
+fortios_vdom: "root"
+
+# Set to false only during development/testing; keep true in production so
+# passwords are never printed in Ansible output.
+fortios_no_log: true
+
+# ---------------------------------------------------------------------------
+# User group
+# ---------------------------------------------------------------------------
+
+# Name of the local user group that all users below will be added to.
+local_users_group_name: "ansible-local-users"
+
+# ---------------------------------------------------------------------------
+# Local users list
+# ---------------------------------------------------------------------------
+# Each entry supports the following keys:
+#   name        (required) - FortiGate username
+#   passwd      (required) - Password. Store the real value in vars/vault.yml
+#                            and reference it here, e.g. "{{ vault_user1_passwd }}"
+#   status      (optional, default: enable)  - enable | disable
+#   email_to    (optional) - Email address for password-reset notifications
+#   two_factor  (optional, default: disable) - disable | fortitoken | email | sms
+#   authtimeout (optional, default: 0)       - Session timeout in minutes (0 = global default)
+#   passwd_policy (optional, default: '')    - Name of a password-policy object, or '' for none
+#
+# Example — replace with real users and vault-referenced passwords:
+local_users:
+  - name: "alice"
+    passwd: "{{ vault_alice_passwd }}"
+    status: "enable"
+    email_to: "alice@example.com"
+
+  - name: "bob"
+    passwd: "{{ vault_bob_passwd }}"
+    status: "enable"
+    email_to: "bob@example.com"
+
+  - name: "svc-monitor"
+    passwd: "{{ vault_svc_monitor_passwd }}"
+    status: "enable"
+    two_factor: "disable"

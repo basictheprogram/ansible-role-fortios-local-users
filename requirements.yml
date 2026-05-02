@@ -1,0 +1,7 @@
+---
+# requirements.yml
+# Install with: ansible-galaxy collection install -r requirements.yml
+
+collections:
+  - name: fortinet.fortios
+    version: ">=2.3.0"
