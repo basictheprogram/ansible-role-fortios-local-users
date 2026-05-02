@@ -127,18 +127,31 @@ ansible-playbook playbook.yml -i inventory/hosts.yml \
 ## Role Structure
 
 ```
-roles/
-  fortios_local_users/
-    tasks/
-      main.yml        # imports preflight, then user loop, member list builder, group task
-      preflight.yml   # runtime assertions over local_users + role-level vars
-    defaults/
-      main.yml        # local_users list, group name, connection defaults
-    vars/
-      main.yml        # vault-encrypted passwords
-    meta/
-      main.yml        # galaxy metadata (author, license, tags)
+ansible-role-fortios-local-users/
+  ansible.cfg          # local dev config — sets roles_path = ./roles
+  roles/
+    fortios_local_users -> ..    # self-symlink so playbook.yml resolves
+                                  # the role under its meta/main.yml name
+  tasks/
+    main.yml           # imports preflight, then user loop, member list builder, group task
+    preflight.yml      # runtime assertions over local_users + role-level vars
+  defaults/
+    main.yml           # local_users list, group name, connection defaults
+  vars/
+    main.yml           # vault-encrypted passwords
+  meta/
+    main.yml           # galaxy metadata (author, license, tags)
+  playbook.yml         # example playbook (uses the self-symlink to find the role)
 ```
+
+> **Why the self-symlink?** The git repo is named
+> `ansible-role-fortios-local-users` (Galaxy convention for standalone
+> role repos), but the role itself is `fortios_local_users` per
+> `meta/main.yml`. The `ansible.cfg` + `roles/fortios_local_users -> ..`
+> pair lets `playbook.yml` find the role under its real name when run
+> from this repo. Consumers installing the role into their own
+> playbooks repo don't need any of this — their own `ansible.cfg`
+> controls their search path.
 
 ## Known Gotchas
 

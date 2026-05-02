@@ -44,17 +44,38 @@ unless explicitly told otherwise — flag the discrepancy and ask before
 
 ```
 ansible-role-fortios-local-users/
+  ansible.cfg             # Local dev config — sets roles_path = ./roles
+  roles/fortios_local_users -> ..   # Self-symlink so playbook.yml resolves
+                                    # the role under its meta/main.yml name
   tasks/main.yml          # Imports preflight, then user loop, member list builder, group task
   tasks/preflight.yml     # Runtime assertions over local_users + role-level vars
   defaults/main.yml       # local_users list, group name, vdom, no_log flag
   vars/main.yml           # Vault-encrypted passwords (CHANGEME placeholders now)
-  meta/main.yml           # Collection dependency, FortiOS platform list
+  meta/main.yml           # Galaxy metadata (author, license, tags)
   playbook.yml            # Ready-to-run example playbook
   inventory/hosts.yml     # Example inventory — fill in real IPs and credentials
   requirements.yml        # ansible-galaxy collection install shortcut
   README.md               # Full usage documentation
   CLAUDE.md               # This file
 ```
+
+### Why ansible.cfg + roles/ self-symlink?
+
+The git repo is named `ansible-role-fortios-local-users` (Galaxy's
+naming convention for standalone-role repos), but the role itself is
+named `fortios_local_users` per `meta/main.yml`. When `playbook.yml`
+references `roles: [fortios_local_users]`, Ansible searches its
+`roles_path` for a directory of that *exact* name.
+
+The fix is the canonical Ansible-community pattern:
+
+* `ansible.cfg` sets `roles_path = ./roles`
+* `roles/fortios_local_users` is a symlink to `..` (the role itself)
+
+Now Ansible (and ansible-lint's `syntax-check`) can resolve the role
+locally. Consumers installing this role from Galaxy or git into their
+own playbook repo don't need any of this — their own `ansible.cfg`
+controls *their* search path.
 
 ---
 
